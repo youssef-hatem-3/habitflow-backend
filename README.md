@@ -88,6 +88,44 @@ Controller → Service → Repository → Database
 
 Automated tests are implemented alongside each feature.
 
+### Spring Beans and Constructor Injection (HAB-82)
+
+Spring's `ApplicationContext` is the container that creates and manages application
+objects, called beans, and connects their dependencies. `@SpringBootApplication`
+on `HabitflowBackendApplication` enables component scanning starting at
+`com.habitflow.backend`, including its subpackages.
+
+In the `habit` package, scanning discovers `HabitProgressCalculator` through
+`@Component` and `HabitProgressService` through `@Service` (a specialized component
+annotation). Spring creates the calculator and passes it to the service's
+constructor. The service stores it in a `private final` field. Because the service
+has exactly one constructor, it needs no `@Autowired` annotation.
+
+`HabitProgressService.summarize(3, 4)` returns a `ProgressSummary` with 3 completed
+habits, 4 total habits, and `75.0` percent completion. Percentages are unrounded
+`double` values. A total of zero or less, a negative completed count, or a completed
+count greater than the total throws `IllegalArgumentException`.
+
+The unit tests create the service and calculator directly using `new`, without
+starting Spring. The application context test uses a constructor annotated with
+`@Autowired` so Spring can supply the service to the JUnit test instance. Calling
+the service there verifies both component discovery and dependency wiring.
+
+Run the example tests with Java 21 selected (on macOS):
+
+```bash
+JAVA_HOME="$(/usr/libexec/java_home -v 21)" ./mvnw -Dtest=HabitProgressServiceTests,HabitflowBackendApplicationTests test
+JAVA_HOME="$(/usr/libexec/java_home -v 21)" ./mvnw clean test
+```
+
+Expected: all tests pass, including the assertion that 3 of 4 habits gives 75%.
+On other platforms, select JDK 21 using `JAVA_HOME` before running Maven.
+
+Learning checkpoint: Who creates the calculator when Spring starts? Why are both
+classes discovered? How can the unit test call the service without an
+`ApplicationContext`? Explain how moving the service outside the scanned package
+would affect the context test.
+
 ## Project Status
 
 Currently under development.
