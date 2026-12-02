@@ -4,10 +4,11 @@ import com.habitflow.backend.habit.HabitProgressService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest
+@SpringBootTest(properties = "server.port=0")
 class HabitflowBackendApplicationTests {
 
 	private final HabitProgressService progressService;
@@ -19,6 +20,11 @@ class HabitflowBackendApplicationTests {
 
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	void appliesTestPropertyOverride(@Autowired Environment environment) {
+		assertEquals(0, environment.getProperty("server.port", Integer.class));
 	}
 
 	@Test

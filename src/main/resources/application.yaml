@@ -1,3 +1,6 @@
 spring:
   application:
     name: habitflow-backend
+
+server:
+  port: 8080
