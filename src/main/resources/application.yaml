@@ -1,6 +1,17 @@
 spring:
   application:
     name: habitflow-backend
+  sql:
+    init:
+      mode: never
+  flyway:
+    locations: classpath:db/migration
+    schemas: public
+    default-schema: public
+    create-schemas: false
+    clean-disabled: true
+    baseline-on-migrate: false
+    validate-on-migrate: true
 
 server:
   port: 8080

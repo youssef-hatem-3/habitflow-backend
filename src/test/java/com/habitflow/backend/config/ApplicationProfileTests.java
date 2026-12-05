@@ -38,6 +38,32 @@ class ApplicationProfileTests {
 		});
 	}
 
+	@Test
+	void restrictsMigrationsToPublicWithSafetyChecks() {
+		runner(Map.of()).run(context -> {
+			var environment = context.getEnvironment();
+			assertEquals("public", environment.getProperty("spring.flyway.schemas"));
+			assertEquals("public", environment.getProperty("spring.flyway.default-schema"));
+			assertEquals("classpath:db/migration", environment.getProperty("spring.flyway.locations"));
+			assertEquals("false", environment.getProperty("spring.flyway.create-schemas"));
+			assertEquals("true", environment.getProperty("spring.flyway.clean-disabled"));
+			assertEquals("false", environment.getProperty("spring.flyway.baseline-on-migrate"));
+			assertEquals("true", environment.getProperty("spring.flyway.validate-on-migrate"));
+			assertEquals("never", environment.getProperty("spring.sql.init.mode"));
+		});
+	}
+
+	@Test
+	void resolvesLocalDatasourceEnvironmentVariables() {
+		runner(Map.of("SPRING_PROFILES_ACTIVE", "local", "DB_URL", "jdbc:postgresql://example.invalid/test",
+				"DB_USERNAME", "test-user", "DB_PASSWORD", "test-only-placeholder")).run(context -> {
+			var environment = context.getEnvironment();
+			assertEquals("jdbc:postgresql://example.invalid/test", environment.getProperty("spring.datasource.url"));
+			assertEquals("test-user", environment.getProperty("spring.datasource.username"));
+			assertEquals("test-only-placeholder", environment.getProperty("spring.datasource.password"));
+		});
+	}
+
 	@ParameterizedTest
 	@CsvSource({"local, 8080, DEBUG", "dev, 8081, DEBUG", "prod, 8080, INFO"})
 	void loadsSelectedProfile(String profile, int port, String loggingLevel) {

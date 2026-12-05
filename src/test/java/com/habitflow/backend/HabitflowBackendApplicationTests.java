@@ -5,10 +5,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
+import org.springframework.context.ApplicationContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.flywaydb.core.Flyway;
+import javax.sql.DataSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = "server.port=0")
+@ActiveProfiles("test")
 class HabitflowBackendApplicationTests {
 
 	private final HabitProgressService progressService;
@@ -20,6 +26,12 @@ class HabitflowBackendApplicationTests {
 
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	void excludesDatabaseInfrastructure(@Autowired ApplicationContext context) {
+		assertTrue(context.getBeansOfType(DataSource.class).isEmpty());
+		assertTrue(context.getBeansOfType(Flyway.class).isEmpty());
 	}
 
 	@Test
