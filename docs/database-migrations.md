@@ -123,8 +123,8 @@ git diff --check
   `8d9dedc2ea2278fbf63763b3897776cc4706b42ea99cbff33d5601e7d294796d`.
 - Both temporary application processes stopped cleanly. No practice records were changed.
 
-Migration verification is a real local Compose exercise, not an automatic database integration
-test in the Maven suite. Maven emitted non-blocking HTTP 401 metadata warnings for repositories
+The HAB-87 verification above was a local Compose exercise. HAB-88 adds the isolated
+automated tests below. Maven emitted non-blocking HTTP 401 metadata warnings for repositories
 declared transitively by Flyway; dependency downloads from Central and application startup succeeded.
 
 ## Learning checkpoint
@@ -132,3 +132,97 @@ declared transitively by Flyway; dependency downloads from Central and applicati
 Why does restarting validate migrations without rerunning V1? What does the history checksum
 protect? Why is IF NOT EXISTS unsuitable for concealing application schema drift? Why must
 ordinary context tests exclude the datasource as well as disable Flyway?
+
+## HAB-88 — Automated migration integration tests
+
+The existing Boot 4.2.0 parent manages Testcontainers 2.0.5 and Surefire/Failsafe 3.6.1.
+Test-scoped testcontainers-postgresql and testcontainers-junit-jupiter use those managed
+versions. The suite uses plain JUnit, Flyway and JDBC rather than loading Spring datasource
+configuration. Every connection comes directly from its PostgreSQLContainer instance.
+
+Each test method receives a fresh postgres:17 container with random mapped ports, a
+test-only database and credentials, no host volumes, and reuse disabled. JUnit stops it
+after the method, including failure paths; Testcontainers also provides resource cleanup.
+No connection is made to Compose, the development database or habitflow_practice.
+The test-only password is a disposable fixture, not a development credential.
+
+### Commands and execution separation
+
+Use Java 21. Ordinary tests require no Docker or database credentials:
+
+```bash
+JAVA_HOME="$(/usr/libexec/java_home -v 21)" ./mvnw -B clean test
+```
+
+With a Docker-compatible runtime running and permission to pull postgres:17 and
+Testcontainers helper images, explicitly run integration tests:
+
+```bash
+JAVA_HOME="$(/usr/libexec/java_home -v 21)" ./mvnw -B clean verify -Pintegration-tests
+```
+
+Surefire excludes *IT.java and runs the existing 32 tests. Only the integration-tests
+Maven profile binds Failsafe's integration-test and verify goals. It includes *IT.java
+and fails if no integration tests are found. Without the profile, even verify does not
+start containers. An explicit integration run fails when Docker is unavailable; it does
+not silently skip. Run verify, not just integration-test, so Failsafe reports failures.
+Reports are in target/surefire-reports and target/failsafe-reports respectively.
+
+### Scenarios
+
+1. Fresh/repeated migration: apply the unchanged application V1/V2, verify six domain
+   tables plus history, index names/tables/ordered columns, and two successful migration
+   history entries. A new Flyway instance applies zero migrations and preserves complete
+   history rows, including installation timestamps and checksums.
+2. Checksum mismatch: apply an isolated test V1, then resolve its altered counterpart
+   from another fixture location. Assert CHECKSUM_MISMATCH, rejected migration, unchanged
+   history and the original table definition. Application migration files are never edited.
+3. Transactional rollback: apply V1/V2, then a test V3 that creates a probe table, inserts
+   a row and raises the deliberate exception (SQLSTATE P0001). Assert the table is absent,
+   history has no V3 entry, existing domain tables remain and original migrations validate.
+
+All fixture locations are outside db/migration. They are test resources and are not
+packaged into the application JAR. Flyway clean, repair and baseline are never invoked.
+
+### Failure investigation and safe recovery
+
+1. Identify the exact database URL, schema, deployed artifact and failed migration version.
+   Preserve logs and inspect schema history read-only. Confirm whether failure occurred
+   during validation, connection, or SQL execution before changing anything.
+2. For checksum mismatch, compare deployed files with the authoritative applied version.
+   Restore an accidentally edited applied migration from source control. Intended schema
+   changes belong in a new migration, not in a rewrite of successful history.
+3. For transactional SQL failure, inspect whether PostgreSQL rolled back all statements
+   and left the prior successful history intact. Correct an unapplied migration only after
+   confirming it has not succeeded in any target environment; then retry on a temporary
+   database before deployment. If it has already succeeded elsewhere, investigate deployment
+   differences and prepare a reviewed reconciliation plan rather than editing it blindly.
+4. For statements that cannot run transactionally, do not assume rollback. Inventory partial
+   effects and data, preserve backups, and obtain a separately reviewed recovery plan.
+5. Never use clean, repair, baseline, deletion of history rows, or IF NOT EXISTS to conceal
+   unexpected objects or checksum errors. Do not reset development/practice data to fix tests.
+
+### HAB-88 changed files in study order
+
+1. pom.xml — adds managed test dependencies and explicit Surefire/Failsafe separation.
+2. src/test/resources/db/migration-tests/checksum/original/V1__checksum_probe.sql — establishes a checksum fixture.
+3. src/test/resources/db/migration-tests/checksum/changed/V1__checksum_probe.sql — changes the same identity to demonstrate validation failure.
+4. src/test/resources/db/migration-tests/rollback/V3__transactional_failure.sql — demonstrates atomic rollback after DDL and an insert.
+5. src/test/java/com/habitflow/backend/config/DatabaseMigrationIT.java — ties containers, Flyway and JDBC assertions together.
+6. docs/database-migrations.md — execution, investigation, recovery and learning guide.
+
+### Verification record — 2026-12-06
+
+The ordinary test command passed 32 tests without starting Testcontainers. The opt-in
+verify command passed the same 32 tests and all three integration tests, with zero skips.
+Three separate PostgreSQL 17.11 containers were used. The real V1/V2 files remained
+unchanged; no development or practice database connections were made by these tests.
+
+These tests verify Flyway/schema behavior, not full Spring application startup or every
+domain constraint. The postgres:17 tag follows PostgreSQL 17 patch updates. Container image
+downloads require network access when images are not already cached.
+
+Learning checkpoint: Why can a second migrate call succeed without executing SQL migrations?
+Why does a checksum mismatch require investigation instead of changing history? Why is a
+failed transactional V3 absent from PostgreSQL history? Why does mvn test work without Docker
+while the explicitly selected integration suite must fail if Docker is unavailable?
