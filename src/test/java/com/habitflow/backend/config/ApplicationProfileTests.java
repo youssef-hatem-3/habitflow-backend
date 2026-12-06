@@ -50,6 +50,8 @@ class ApplicationProfileTests {
 			assertEquals("false", environment.getProperty("spring.flyway.baseline-on-migrate"));
 			assertEquals("true", environment.getProperty("spring.flyway.validate-on-migrate"));
 			assertEquals("never", environment.getProperty("spring.sql.init.mode"));
+            assertEquals("validate", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
+            assertEquals("false", environment.getProperty("spring.jpa.open-in-view"));
 		});
 	}
 

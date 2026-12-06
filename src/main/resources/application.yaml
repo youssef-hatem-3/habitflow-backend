@@ -1,6 +1,10 @@
 spring:
   application:
     name: habitflow-backend
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
   sql:
     init:
       mode: never

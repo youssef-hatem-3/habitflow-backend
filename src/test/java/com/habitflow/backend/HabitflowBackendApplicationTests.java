@@ -31,6 +31,8 @@ class HabitflowBackendApplicationTests {
 	@Test
 	void excludesDatabaseInfrastructure(@Autowired ApplicationContext context) {
 		assertTrue(context.getBeansOfType(DataSource.class).isEmpty());
+        assertTrue(context.getBeansOfType(jakarta.persistence.EntityManagerFactory.class).isEmpty());
+        assertTrue(context.getBeansOfType(org.springframework.data.repository.Repository.class).isEmpty());
 		assertTrue(context.getBeansOfType(Flyway.class).isEmpty());
 	}
 
