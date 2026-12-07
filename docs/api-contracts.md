@@ -56,7 +56,38 @@ It returns 201 on insertion, or 200 with the original record when the key
 already exists; repeated and concurrent writes preserve the first timestamp.
 `DELETE` on the same URL returns 204 whether a record existed or not.
 Malformed dates and bodies return 400. Errors use `application/problem+json`.
-Handler implementation and Bean Validation are later work under the roadmap.
+Handler implementation and applying Bean Validation at the HTTP boundary are
+later work under the roadmap.
+
+## HAB-92 Bean Validation study order
+
+These are the HAB-92 changed files, in dependency order:
+
+1. `src/main/java/com/habitflow/backend/plan/dto/MonthlyPlanDto.java` adds
+   nonblank identity and year/month bounds to the HAB-91 plan shape.
+2. `src/main/java/com/habitflow/backend/habit/dto/ScheduleDto.java` adds
+   required fields and the `daily` recurrence constraint to the nested schedule.
+3. `src/main/java/com/habitflow/backend/habit/dto/HabitDefinitionVersionDto.java`
+   requires version identity, name and starting date; the ending date stays optional.
+4. `src/main/java/com/habitflow/backend/habit/dto/HabitDto.java` requires its
+   own fields and uses `@Valid` to traverse the schedule and each version.
+5. `src/main/java/com/habitflow/backend/completion/dto/SaveCompletionRequest.java`
+   requires the UTC timestamp supplied by a completion write.
+6. `src/test/java/com/habitflow/backend/ApiDtoValidationTests.java` checks
+   valid objects, field constraints and nested validation without an HTTP handler.
+7. `docs/api-contracts.md` records these constraints and their connection to
+   the DTOs introduced in HAB-91.
+
+These constraints validate individual fields and nested presence. They do not
+check ordered schedule dates, version coverage, date-to-plan membership,
+ownership or database uniqueness; those rules need later service and HTTP work.
+`LocalDate` and `Instant` parsing happens during JSON deserialization before
+Bean Validation runs. A later v1 controller must use `@Valid` on request bodies
+for these constraints to apply to HTTP requests.
+
+HAB-92 checkpoint: Why does `@Valid` on `HabitDto.schedule` and its `versions`
+elements matter? Which checks can run on a standalone DTO, and which require a
+stored plan or a controller request?
 
 Request flow once handlers exist:
 
