@@ -3,7 +3,6 @@ package com.habitflow.backend.habit;
 import com.habitflow.backend.habit.controller.HabitProgressController;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -57,10 +56,20 @@ class HabitProgressControllerTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"", "?completed=3", "?total=4", "?completed=abc&total=4",
-			"?completed=3&total=abc"})
-	void rejectsMissingOrNonintegerParameters(String query) throws Exception {
-		mockMvc.perform(get("/api/habits/progress" + query)).andExpect(status().isBadRequest());
+	@CsvSource({
+			"'', Required query parameter 'completed' is missing",
+			"?completed=3, Required query parameter 'total' is missing",
+			"?total=4, Required query parameter 'completed' is missing",
+			"?completed=abc&total=4, Query parameter 'completed' must be an integer",
+			"?completed=3&total=abc, Query parameter 'total' must be an integer"
+	})
+	void rejectsMissingOrNonintegerParameters(String query, String detail) throws Exception {
+		mockMvc.perform(get("/api/habits/progress" + query))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.title").value("Bad Request"))
+				.andExpect(jsonPath("$.detail").value(detail));
 	}
 
 }

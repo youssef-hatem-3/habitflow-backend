@@ -135,7 +135,7 @@ curl -i 'http://localhost:8080/api/habits/progress?completed=5&total=4'
 Expected: HTTP 400 and `Content-Type: application/problem+json`. The problem
 response includes `status: 400` and `detail: "Completed habits must be between
 zero and total habits"`. Missing or noninteger parameters also return HTTP 400
-through Spring MVC's standard error handling; their response body may differ.
+with `application/problem+json`; their details name the affected query parameter.
 Use the selected profile's port or your `SERVER_PORT` override in the URL.
 
 The request lifecycle is:
@@ -149,8 +149,8 @@ The request lifecycle is:
    validates counts and delegates percentage calculation to `HabitProgressCalculator`.
 4. The controller maps the result to `HabitProgressResponse`. Spring's HTTP message
    converter serializes the record to JSON and sends HTTP 200.
-5. For invalid counts, the controller's local exception handler maps the service's
-   `IllegalArgumentException` to a `ProblemDetail` response with HTTP 400.
+5. The global `ApiExceptionHandler` maps invalid progress counts, missing query
+   parameters and noninteger values to `ProblemDetail` responses with HTTP 400.
 
 MockMvc tests exercise this MVC path using the real service and calculator without
 starting a network server. Run them with Java 21 (macOS):

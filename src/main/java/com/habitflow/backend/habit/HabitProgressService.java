@@ -13,10 +13,10 @@ public class HabitProgressService {
 
 	public ProgressSummary summarize(int completedHabits, int totalHabits) {
 		if (totalHabits <= 0) {
-			throw new IllegalArgumentException("Total habits must be greater than zero");
+			throw new InvalidProgressCountsException("Total habits must be greater than zero");
 		}
 		if (completedHabits < 0 || completedHabits > totalHabits) {
-			throw new IllegalArgumentException("Completed habits must be between zero and total habits");
+			throw new InvalidProgressCountsException("Completed habits must be between zero and total habits");
 		}
 		return new ProgressSummary(completedHabits, totalHabits,
 				calculator.calculate(completedHabits, totalHabits));
