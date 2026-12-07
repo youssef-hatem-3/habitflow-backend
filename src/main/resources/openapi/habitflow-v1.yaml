@@ -261,3 +261,7 @@ components:
         status: { type: integer }
         title: { type: string }
         detail: { type: string }
+        correlationId:
+          type: string
+          format: uuid
+          description: Server-generated ID also returned in the X-Correlation-Id response header.
