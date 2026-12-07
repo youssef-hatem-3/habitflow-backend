@@ -1,0 +1,263 @@
+openapi: 3.0.3
+info:
+  title: HabitFlow API
+  version: 1.0.0
+  description: Contract for a user's monthly plans, habits, and daily completions. Bearer token validation and user mapping are defined separately.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/plans:
+    get:
+      operationId: listPlans
+      summary: List the current user's monthly plans
+      responses:
+        '200':
+          description: Plans, or an empty array
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MonthlyPlan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/plans/{id}:
+    put:
+      operationId: savePlan
+      summary: Create or replace a plan by stable ID
+      parameters:
+        - $ref: '#/components/parameters/PlanId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MonthlyPlan' }
+      responses:
+        '200':
+          description: Existing plan replaced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MonthlyPlan' }
+        '201':
+          description: Plan created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MonthlyPlan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/habits:
+    get:
+      operationId: listHabits
+      summary: List the current user's habits, optionally within one plan
+      parameters:
+        - in: query
+          name: planId
+          schema: { type: string }
+      responses:
+        '200':
+          description: Habits, or an empty array
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Habit' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/habits/{id}:
+    put:
+      operationId: saveHabit
+      summary: Create or replace a habit by stable ID without changing its completion history
+      parameters:
+        - $ref: '#/components/parameters/HabitId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Habit' }
+      responses:
+        '200':
+          description: Existing habit replaced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Habit' }
+        '201':
+          description: Habit created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Habit' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/completions:
+    get:
+      operationId: listCompletions
+      summary: List check-ins for a local calendar date
+      parameters:
+        - in: query
+          name: date
+          required: true
+          schema: { $ref: '#/components/schemas/LocalDate' }
+      responses:
+        '200':
+          description: Completions, or an empty array
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DailyCompletion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/completions/{habitId}/{date}:
+    parameters:
+      - $ref: '#/components/parameters/CompletionHabitId'
+      - in: path
+        name: date
+        required: true
+        description: Local day being checked off; never derived from completedAt.
+        schema: { $ref: '#/components/schemas/LocalDate' }
+    put:
+      operationId: saveCompletion
+      summary: Insert a check-in if absent; repeats preserve the first timestamp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveCompletionRequest' }
+      responses:
+        '200':
+          description: Already completed; original timestamp returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DailyCompletion' }
+        '201':
+          description: Check-in created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DailyCompletion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: removeCompletion
+      summary: Remove a check-in; removing an absent key also succeeds
+      responses:
+        '204': { description: Check-in removed or already absent }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PlanId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string }
+    HabitId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string }
+    CompletionHabitId:
+      in: path
+      name: habitId
+      required: true
+      schema: { type: string }
+  responses:
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    BadRequest:
+      description: Malformed or invalid request
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Referenced resource does not exist or is unavailable to this user
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Stable ID or month conflicts with another resource
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    LocalDate:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: Valid Gregorian local day in YYYY-MM-DD form, without timezone conversion.
+      example: '2026-11-15'
+    UtcInstant:
+      type: string
+      format: date-time
+      description: ISO 8601 UTC instant with Z suffix.
+      example: '2026-11-15T22:30:00Z'
+    MonthlyPlan:
+      type: object
+      required: [id, year, month]
+      properties:
+        id: { type: string }
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        month: { type: integer, minimum: 1, maximum: 12 }
+    Schedule:
+      type: object
+      required: [id, recurrence, startDate, endDate]
+      properties:
+        id: { type: string }
+        recurrence: { type: string, enum: [daily] }
+        startDate: { $ref: '#/components/schemas/LocalDate' }
+        endDate: { $ref: '#/components/schemas/LocalDate' }
+    HabitDefinitionVersion:
+      type: object
+      required: [id, name, effectiveFrom]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1 }
+        effectiveFrom: { $ref: '#/components/schemas/LocalDate' }
+        effectiveTo:
+          type: string
+          format: date
+          nullable: true
+    Habit:
+      type: object
+      required: [id, planId, createdAt, schedule, versions]
+      properties:
+        id: { type: string }
+        planId: { type: string }
+        createdAt: { $ref: '#/components/schemas/LocalDate' }
+        archivedAt:
+          type: string
+          format: date
+          nullable: true
+        schedule: { $ref: '#/components/schemas/Schedule' }
+        versions:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/HabitDefinitionVersion' }
+    DailyCompletion:
+      type: object
+      required: [habitId, date, completedAt]
+      properties:
+        habitId: { type: string }
+        date: { $ref: '#/components/schemas/LocalDate' }
+        completedAt: { $ref: '#/components/schemas/UtcInstant' }
+    SaveCompletionRequest:
+      type: object
+      required: [completedAt]
+      properties:
+        completedAt: { $ref: '#/components/schemas/UtcInstant' }
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
