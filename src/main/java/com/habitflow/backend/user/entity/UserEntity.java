@@ -2,7 +2,6 @@ package com.habitflow.backend.user.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -14,6 +13,9 @@ public class UserEntity {
 
     @Column(name = "auth_subject", nullable = false, columnDefinition = "text")
     private String authSubject;
+
+    @Column(name = "onboarding_completed", nullable = false)
+    private boolean onboardingCompleted;
 
     @org.hibernate.annotations.Generated(event = org.hibernate.generator.EventType.INSERT)
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
@@ -29,6 +31,14 @@ public class UserEntity {
     public UUID getId() { return id; }
 
     public String getAuthSubject() { return authSubject; }
+
+    public boolean isOnboardingCompleted() { return onboardingCompleted; }
+
+    public void completeOnboarding() {
+        if (!onboardingCompleted) {
+            onboardingCompleted = true;
+        }
+    }
 
     public Instant getCreatedAt() { return createdAt; }
 }

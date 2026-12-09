@@ -60,8 +60,13 @@ class DatabaseMigrationIT {
 	@Test
 	void freshMigrationsCreateSchemaAndRepeatedExecutionPreservesHistory() throws SQLException {
 		assertTrue(query("SELECT tablename FROM pg_tables WHERE schemaname='public'").isEmpty());
-		assertEquals(2, flyway("classpath:db/migration").migrate().migrationsExecuted);
+		assertEquals(3, flyway("classpath:db/migration").migrate().migrationsExecuted);
 		assertDomainTables();
+		assertEquals(List.of(List.of("false", "NO")), query("""
+			SELECT column_default, is_nullable
+			FROM information_schema.columns
+			WHERE table_schema='public' AND table_name='users' AND column_name='onboarding_completed'
+			"""));
 		assertEquals(List.of(
 				List.of("idx_daily_completions_date_habit", "daily_completions", "completion_date,habit_id"),
 				List.of("idx_habit_definition_versions_habit_effective_from", "habit_definition_versions", "habit_id,effective_from"),
@@ -77,7 +82,8 @@ class DatabaseMigrationIT {
 				GROUP BY idx.relname,tbl.relname ORDER BY idx.relname
 				"""));
 		assertEquals(List.of(List.of("1", "V1__create_initial_schema.sql", "t", "t"),
-				List.of("2", "V2__add_indexes.sql", "t", "t")), query("""
+				List.of("2", "V2__add_indexes.sql", "t", "t"),
+				List.of("3", "V3__add_onboarding_completed.sql", "t", "t")), query("""
 				SELECT version,script,success,checksum IS NOT NULL
 				FROM public.flyway_schema_history ORDER BY installed_rank
 				"""));

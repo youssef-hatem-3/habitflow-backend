@@ -1,6 +1,7 @@
 package com.habitflow.backend;
 
 import com.habitflow.backend.habit.HabitProgressService;
+import com.habitflow.backend.onboarding.OnboardingService;
 import com.habitflow.backend.user.AuthenticatedUserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,9 @@ class HabitflowBackendApplicationTests {
 
 	@MockitoBean
 	private AuthenticatedUserService authenticatedUserService;
+
+	@MockitoBean
+	private OnboardingService onboardingService;
 
 	private final HabitProgressService progressService;
 

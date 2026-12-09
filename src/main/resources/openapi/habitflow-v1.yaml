@@ -8,6 +8,14 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/onboarding/completion:
+    put:
+      operationId: completeOnboarding
+      summary: Mark the current user's onboarding complete
+      description: Finishing or skipping onboarding calls this operation. Repeated calls preserve completion.
+      responses:
+        '204': { description: Onboarding is complete }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/users/me:
     get:
       operationId: getCurrentUser
