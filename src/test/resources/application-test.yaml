@@ -9,3 +9,8 @@ spring:
     exclude:
       - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
       - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+
+# Synthetic values for context startup only; tests do not fetch keys or decode tokens.
+AUTH0_ISSUER_URI: https://test.invalid/
+AUTH0_AUDIENCE: https://test.invalid/api
+AUTH0_NATIVE_CLIENT_ID: test-native-client

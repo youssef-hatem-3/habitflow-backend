@@ -1,12 +1,14 @@
 package com.habitflow.backend;
 
 import com.habitflow.backend.habit.HabitProgressService;
+import com.habitflow.backend.user.AuthenticatedUserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.flywaydb.core.Flyway;
 import javax.sql.DataSource;
 
@@ -16,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(properties = "server.port=0")
 @ActiveProfiles("test")
 class HabitflowBackendApplicationTests {
+
+	@MockitoBean
+	private AuthenticatedUserService authenticatedUserService;
 
 	private final HabitProgressService progressService;
 

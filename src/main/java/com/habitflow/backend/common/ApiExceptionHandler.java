@@ -2,6 +2,8 @@ package com.habitflow.backend.common;
 
 import com.habitflow.backend.habit.InvalidProgressCountsException;
 import org.slf4j.MDC;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -44,6 +46,12 @@ public class ApiExceptionHandler {
 
 	@ExceptionHandler(Exception.class)
 	public ProblemDetail handleUnexpected(Exception exception) {
+		if (exception instanceof AuthenticationException authenticationException) {
+			throw authenticationException;
+		}
+		if (exception instanceof AccessDeniedException accessDeniedException) {
+			throw accessDeniedException;
+		}
 		if (exception instanceof ErrorResponse errorResponse) {
 			return problem(errorResponse.getStatusCode(), "Request could not be completed");
 		}

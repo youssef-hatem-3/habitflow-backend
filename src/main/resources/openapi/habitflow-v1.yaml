@@ -8,6 +8,18 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/v1/users/me:
+    get:
+      operationId: getCurrentUser
+      summary: Resolve the authenticated user's internal identity
+      responses:
+        '200':
+          description: The current user's stable internal ID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserIdentity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/plans:
     get:
       operationId: listPlans
@@ -151,6 +163,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+      bearerFormat: JWT
   parameters:
     PlanId:
       in: path
@@ -170,9 +183,22 @@ components:
   responses:
     Unauthorized:
       description: Missing or invalid credentials
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
+      headers:
+        WWW-Authenticate:
+          description: Bearer challenge
+          schema: { type: string }
+        X-Correlation-Id:
+          description: Server-generated request correlation ID
+          schema: { type: string, format: uuid }
+    Forbidden:
+      description: Authenticated identity lacks a required permission
+      headers:
+        WWW-Authenticate:
+          description: Bearer error details when applicable
+          schema: { type: string }
+        X-Correlation-Id:
+          description: Server-generated request correlation ID
+          schema: { type: string, format: uuid }
     BadRequest:
       description: Malformed or invalid request
       content:
@@ -189,6 +215,11 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    UserIdentity:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
     LocalDate:
       type: string
       format: date
