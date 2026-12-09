@@ -28,6 +28,18 @@ paths:
               schema: { $ref: '#/components/schemas/UserIdentity' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/users/me/entry-state:
+    get:
+      operationId: getEntryState
+      summary: Read the current user's onboarding and current-month plan state
+      description: The current month is determined in UTC. A current-month plan takes priority when choosing the Today screen.
+      responses:
+        '200':
+          description: Entry state for the authenticated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntryState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/plans:
     get:
       operationId: listPlans
@@ -228,6 +240,12 @@ components:
       required: [id]
       properties:
         id: { type: string, format: uuid }
+    EntryState:
+      type: object
+      required: [onboardingCompleted, hasCurrentMonthPlan]
+      properties:
+        onboardingCompleted: { type: boolean }
+        hasCurrentMonthPlan: { type: boolean }
     LocalDate:
       type: string
       format: date
