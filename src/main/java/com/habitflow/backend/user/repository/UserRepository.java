@@ -10,10 +10,10 @@ import java.time.LocalDate;
  * Callers must authenticate and authorize writes in a service transaction.
  */
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+    // Java Persistence Query Language
     @Query("select e from UserEntity e where e.id = :userId")
     Optional<UserEntity> findByAuthenticatedUserId(UUID userId);
-
+    // Java Persistence Query Language  //  e = FullEntity // :authSubject = dynamic parameter
     @Query("select e from UserEntity e where e.authSubject = :authSubject")
     Optional<UserEntity> findByAuthSubject(String authSubject);
-
 }

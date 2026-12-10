@@ -56,7 +56,8 @@ paths:
   /api/v1/plans/{id}:
     put:
       operationId: savePlan
-      summary: Create or replace a plan by stable ID
+      summary: Create a plan by stable ID or confirm an existing plan
+      description: Once created, a plan's year and month cannot change. A different year or month returns 409.
       parameters:
         - $ref: '#/components/parameters/PlanId'
       requestBody:
@@ -66,7 +67,7 @@ paths:
             schema: { $ref: '#/components/schemas/MonthlyPlan' }
       responses:
         '200':
-          description: Existing plan replaced
+          description: Existing plan returned unchanged
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MonthlyPlan' }
